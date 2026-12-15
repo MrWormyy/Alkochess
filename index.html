@@ -399,6 +399,8 @@ o.firstChild.innerHTML=L.map((x,f)=>'<i class="'+(((7+f)&1)?'dk':'lt')+'">'+x+'<
 </script><script>
 /* ===== Alkochess 10.1: аккаунты, Эло, лидеры, онлайн (Supabase RPC) ===== */
 const OL_API='https://ztqjcctmuifgpzjddgmy.supabase.co/rest/v1/rpc/',OL_KEY='sb_publishable_3PnAZZh8oYlFKgYCjJLO8Q_w7X1-Tim',sleep=ms=>new Promise(r=>setTimeout(r,ms)),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),NICK=/^[A-Za-zА-Яа-яЁё0-9_-]{2,16}$/,mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const RB=r=>r=='creator'?'<b class="rb" style="color:#ffd23f" title="Создатель">C</b>':r=='mod'?'<b class="rb" style="color:#ff4d4d" title="Модератор">M</b>':'';
+const CH={L:{last:0,html:''},G:{last:0,html:''}};
 let AK=ld('ac_tok'),olT=null,olLT=null;if(!AK.t)AK=null;
 async function rpc(fn,a){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);let r,j;try{r=await fetch(OL_API+fn,{method:'POST',keepalive:/push|finish/.test(fn),signal:ac.signal,headers:{apikey:OL_KEY,'Content-Type':'application/json'},body:JSON.stringify(a||{})});j=await r.json().catch(()=>null)}catch(e){throw new Error('Нет связи с сервером')}finally{clearTimeout(tm)}if(!r.ok)throw new Error(j&&j.message||'Ошибка сервера ('+r.status+')');return j}
 /* аккаунт */
@@ -508,8 +510,6 @@ const TR_WRECK='<div class="wk"><svg viewBox="0 0 60 72"><ellipse cx="30" cy="62
 function trDraw(){const sq=$$('#bd .sq');if(!sq.length||!TRT)return;TRT.m.forEach(k=>{const q=sq[k.s];if(q)q.insertAdjacentHTML('beforeend','<i class="bh" style="left:'+k.x+'%;top:'+k.y+'%"></i>')});if(!cfg.opt)TRT.w.forEach(s=>{const q=sq[s];if(q&&!S.b[s])q.insertAdjacentHTML('beforeend',TR_WRECK)});for(const k in TRT.h){const q=sq[k];if(q&&S.b[k])q.insertAdjacentHTML('beforeend',TR_BLD)}for(const k in TRT.t){const q=sq[k];if(q&&S.b[k]){const up=(col(S.b[k])=='w')!=flp();q.insertAdjacentHTML('beforeend','<img class="ak" alt="" src="'+AK_IMG+'" style="transform:rotate('+(up?30:-30)+'deg)">')}}}
 
 /* ===== Роли (C — создатель, M — модератор), модерация и чат ===== */
-const RB=r=>r=='creator'?'<b class="rb" style="color:#ffd23f" title="Создатель">C</b>':r=='mod'?'<b class="rb" style="color:#ff4d4d" title="Модератор">M</b>':'';
-const CH={L:{last:0,html:''},G:{last:0,html:''}};
 async function chLoad(gid,k){if(!AK)return;try{const r=await rpc('ac_chat_get',{p_token:AK.t,p_game:gid,p_since:CH[k].last});if(!r.length)return;CH[k].last=r[r.length-1].id;CH[k].html=(CH[k].html+r.map(m=>'<div><b>'+esc(m.nick)+'</b>'+RB(m.role)+': '+esc(m.body)+'</div>').join('')).split('</div>').slice(-61).join('</div>');const el=$('#cm'+k);if(el){el.innerHTML=CH[k].html;el.scrollTop=1e6}}catch(e){}}
 async function chSend(gid,k){const i=$('#ci'+k),t=i.value.trim();if(!t)return;i.value='';try{await rpc('ac_chat_send',{p_token:AK.t,p_game:gid,p_text:t});chLoad(gid,k)}catch(e){toast(e.message);i.value=t}}
 function chOpenGame(){if(!ON)return;modal('<h2>💬 Чат партии</h2><div class="cmsg" id="cmG">'+CH.G.html+'</div><div class="cin"><input id="ciG" maxlength="200" placeholder="Сообщение…" onkeydown="if(event.key==\'Enter\')chSend(ON.id,\'G\')"><button class="btn sm" onclick="chSend(ON.id,\'G\')">➤</button></div><button class="btn sm" onclick="hideM()">Закрыть</button>');chLoad(ON.id,'G');const e=$('#cmG');if(e)e.scrollTop=1e6}
